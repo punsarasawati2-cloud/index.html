@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Mock Test</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    .box { border: 1px solid #ccc; padding: 20px; max-width: 600px; }
+    img { width: 90px; margin-bottom: 10px; }
+    button { margin-top: 12px; padding: 10px 20px; cursor: pointer; }
+  </style>
+</head>
+
+<body>
+
+<h2>Mock Test (JFT Style)</h2>
+
+<div class="box" id="quizBox">
+  <div id="question"></div>
+  <div id="choices"></div>
+
+  <button onclick="nextQuestion()">Next</button>
+</div>
+
+<div class="box" id="resultBox" style="display:none;">
+  <h3>Test Complete</h3>
+  <p id="score"></p>
+  <button id="emailBtn">Send Email Report</button>
+</div>
+
+<script>
+/* ========= ADMIN PANEL ========= */
+/* Add / Edit / Delete Questions */
+const questions = [
+  {
+    image: "https://i.ibb.co/6VRH7sV/smile.png",
+    options: ["なきます","おこります","わらいます"],
+    answer: "わらいます"
+  },
+  {
+    image: "https://i.ibb.co/Lk9y5yJ/sleep.png",
+    options: ["ねます","いきます","かきます"],
+    answer: "ねます"
+  }
+];
+
+/* API endpoint for sending email */
+const EMAIL_API = "https://your-server.com/send-report";
+
+/* ========= QUIZ LOGIC ========= */
+let current = 0;
+let correct = 0;
+let logs = [];
+
+function loadQuestion() {
+  const q = questions[current];
+  document.getElementById("question").innerHTML = `
+      <img src="${q.image}">
+  `;
+
+  document.getElementById("choices").innerHTML =
+    q.options.map(opt => `
+      <p><label><input type="radio" name="opt" value="${opt}"> ${opt}</label></p>
+    `).join('');
+}
+
+function nextQuestion() {
+  const selected = document.querySelector("input[name='opt']:checked");
+
+  if (!selected) {
+    alert("Select one answer");
+    return;
+  }
+
+  const chosen = selected.value;
+  const q = questions[current];
+
+  logs.push({
+    question: current + 1,
+    selected: chosen,
+    correct: q.answer
+  });
+
+  if (chosen === q.answer) correct++;
+
+  current++;
+
+  if (current >= questions.length) {
+    showResult();
+  } else {
+    loadQuestion();
+  }
+}
+
+/* ========= RESULT ========= */
+function showResult() {
+  document.getElementById("quizBox").style.display = "none";
+  document.getElementById("resultBox").style.display = "block";
+
+  document.getElementById("score").innerHTML =
+    `Score: ${correct} / ${questions.length}`;
+}
+
+/* ========= EMAIL SENDER ========= */
+document.getElementById("emailBtn").onclick = function () {
+  fetch(EMAIL_API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      score: correct,
+      total: questions.length,
+      answers: logs
+    })
+  })
+    .then(() => alert("Report sent to host email"))
+    .catch(() => alert("Email send failed"));
+};
+
+loadQuestion();
+</script>
+
+</body>
+</html>
